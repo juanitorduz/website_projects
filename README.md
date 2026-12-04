@@ -34,24 +34,13 @@ uv tool install git+https://github.com/tsilva/runbook
 pixi run modal setup
 ```
 
-Then run the notebook on one B200 GPU with $64$ CPU cores and $512$ GiB of RAM:
+Then run the notebook:
 
 ```bash
-runbook Python/fresh_retail_stockout_gpu_50k.ipynb \
-  --output Python/runs/fresh_retail_stockout_gpu_50k.ipynb \
-  --gpu B200 --cpu 64 --memory 524288 --timeout 28800 \
-  --image python:3.14-slim \
-  --apt-package git --apt-package graphviz \
-  --pip-package "jax[cuda12]==0.11.2" --pip-package numpyro==0.22.0 \
-  --pip-package optax==0.2.8 --pip-package arviz==1.3.0 \
-  --pip-package polars==1.44.2 --pip-package preliz==0.28.0 \
-  --pip-package xarray --pip-package huggingface-hub \
-  --pip-package jaxtyping --pip-package scikit-learn \
-  --pip-package matplotlib --pip-package graphviz \
-  --pip-package "numpyro-forecast @ git+https://github.com/juanitorduz/numpyro_forecast@main"
+runbook Python/fresh_retail_stockout_gpu_50k.ipynb --output Python/runs/fresh_retail_stockout_gpu_50k.ipynb
 ```
 
-- **Packages**: We pass the packages as flags because the notebook has no companion `.ipynb.yaml` requirements file.
+- **Requirements**: runbook reads the hardware and the packages from the companion file [`Python/fresh_retail_stockout_gpu_50k.ipynb.yaml`](Python/fresh_retail_stockout_gpu_50k.ipynb.yaml): one B200 GPU, $64$ CPU cores, $512$ GiB of RAM, the `python:3.14-slim` image and the pinned pip packages. A command line flag overrides the file, for example `--gpu H100`. Add `--dry-run` to check the setup without running the notebook.
 - **Data**: The notebook downloads its data from the Hugging Face Hub inside the container, so runbook does not need to upload local files.
 - **Outputs**: runbook writes the live outputs to `Python/runs/fresh_retail_stockout_gpu_50k.running.ipynb` and the executed notebook to `Python/runs/fresh_retail_stockout_gpu_50k.finished.ipynb`.
 - **Run time**: The run takes about $11$ minutes once Modal has cached the image. The first image build adds about $2.5$ minutes.
