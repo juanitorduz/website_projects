@@ -44,10 +44,11 @@ lightgbm = "*"
 marginaleffects = ">=0.5.1"
 matplotlib = ">=3.10.0"
 mlforecast = "*"
+modal = ">=1.7.0, <2"
 networkx = "*"
 nbconvert = "*"
 numpyro = ">=0.22.0"
-numpyro-forecast = { git = "https://github.com/juanitorduz/numpyro_forecast", rev = "58a32714e97e42c70ade00bd310b8b3340ec5800" }
+numpyro-forecast = { git = "https://github.com/juanitorduz/numpyro_forecast", branch = "main" }
 nutpie = "*"
 openpyxl = "*"
 pandas = ">=2.2.3"

@@ -25,6 +25,27 @@ We use [pixi](https://github.com/prefix-dev/pixi), see [It's time to try out pix
 pixi shell
 ```
 
+### Run a Notebook on Modal
+
+We run the GPU notebook [`Python/fresh_retail_stockout_gpu_50k.ipynb`](Python/fresh_retail_stockout_gpu_50k.ipynb) on [Modal](https://modal.com) with the [runbook](https://github.com/tsilva/runbook) CLI. The `modal` package is part of the pixi environment. First, install `runbook` with [uv](https://docs.astral.sh/uv/) and log in to Modal (once):
+
+```bash
+uv tool install git+https://github.com/tsilva/runbook
+pixi run modal setup
+```
+
+Then run the notebook:
+
+```bash
+runbook Python/fresh_retail_stockout_gpu_50k.ipynb --output Python/runs/fresh_retail_stockout_gpu_50k.ipynb
+```
+
+- **Requirements**: runbook reads the hardware and the packages from the companion file [`Python/fresh_retail_stockout_gpu_50k.ipynb.yaml`](Python/fresh_retail_stockout_gpu_50k.ipynb.yaml): one B200 GPU, $64$ CPU cores, $512$ GiB of RAM, the `python:3.14-slim` image and the pinned pip packages. A command line flag overrides the file, for example `--gpu H100`. Add `--dry-run` to check the setup without running the notebook.
+- **Data**: The notebook downloads its data from the Hugging Face Hub inside the container, so runbook does not need to upload local files.
+- **Outputs**: runbook writes the live outputs to `Python/runs/fresh_retail_stockout_gpu_50k.running.ipynb` and the executed notebook to `Python/runs/fresh_retail_stockout_gpu_50k.finished.ipynb`.
+- **Run time**: The run takes between $6$ and $11$ minutes once Modal has cached the image. The first image build adds about $2.5$ minutes.
+- **Memory**: With $50{,}000$ series, the host RAM limits the run, not the GPU. The posterior draws and the predictive arrays stay in host memory.
+
 ### Remarks
 
 > [!NOTE]
