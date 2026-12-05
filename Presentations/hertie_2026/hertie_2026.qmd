@@ -1,0 +1,1277 @@
+---
+title: "Causal Inference Through the Lens of Probabilistic Programming"
+title-slide-attributes:
+  data-background-image: hertie_2026_files/static/images/logos/pymc_labs_icon.png
+  data-background-size: cover
+  data-background-opacity: "0.10"
+subtitle: "Hertie School: Data Science Brown Bag 2026"
+author:
+  - name: Dr. Juan Orduz
+    url: https://juanitorduz.github.io/
+
+format:
+  revealjs:
+    slide-number: true
+    html-math-method: mathjax
+    css: hertie_2026_files/style.css
+    logo: hertie_2026_files/static/images/logos/pymc-labs-favicon.png
+    transition: none
+    chalkboard:
+      buttons: false
+    preview-links: auto
+    theme:
+        - white
+    highlight-style: github-dark
+---
+
+## Outline
+
+::: {style="font-size: 85%;"}
+
+:::: {.columns}
+::: {.column width="53%"}
+
+1. Causal Inference and PPLs
+2. Bayesian A/B Testing
+3. Regression and the `do` Operator
+4. Hierarchical Models
+5. Marketing Measurement Problem
+6. Marketing Mix Models
+7. Unobserved Confounders
+8. Calibration with Experiments
+
+:::
+
+::: {.column width="47%"}
+
+9. Funnel Models in Marketing
+10. Budget Optimization
+11. Exploration and Exploitation
+12. Amortized Bayesian Inference
+13. OSS Bayesian Causal Inference
+14. Takeaways
+15. References
+
+:::
+::::
+
+:::
+
+## Causal Inference {.smaller}
+
+- **Goal:** Estimate the effect of a treatment $T$ on an outcome $Y$.
+- **Potential outcomes** (Neyman, 1923; Rubin, 1974): for each unit $i$ there are two potential outcomes:
+  - $Y_i(1)$: outcome if treated
+  - $Y_i(0)$: outcome if not treated
+- **Individual treatment effect:** $\tau_i = Y_i(1) - Y_i(0)$
+- **Average treatment effect:** $\text{ATE} = \text{E}[Y(1) - Y(0)]$
+
+::: {.callout-warning}
+
+## The Fundamental Problem of Causal Inference
+
+We never observe both $Y_i(1)$ and $Y_i(0)$ for the same unit. One potential outcome is always missing: the **counterfactual**.
+
+$$
+\text{Observed: } Y_i = T_i \cdot Y_i(1) + (1 - T_i) \cdot Y_i(0)
+$$
+
+A naive comparison of treated and untreated units can be biased because the two groups can differ in **confounders**.
+
+:::
+
+## Bayesian Statistics {.smaller}
+
+We use Bayes' theorem to update our beliefs about parameters $\theta$ after we observe data $y$:
+
+$$
+\underbrace{p(\theta \mid y)}_{\text{posterior}} \propto \underbrace{p(y \mid \theta)}_{\text{likelihood}} \cdot \underbrace{p(\theta)}_{\text{prior}}
+$$
+
+::: incremental
+
+- **Prior** $p(\theta)$: domain knowledge before we see the data.
+- **Likelihood** $p(y \mid \theta)$: how probable the data is for given parameters.
+- **Posterior** $p(\theta \mid y)$: updated beliefs after we see the data.
+
+:::
+
+::: {.callout-tip}
+## From Generative Model to Inference
+
+A probabilistic program describes how the data is generated. Before we observe data, every variable has a prior distribution. When we condition on observed data, the same program defines the likelihood. If we read its arrows as causal, the same program is both the causal model and the Bayesian model.
+:::
+
+::: {.callout-note}
+
+## Probabilistic Programming Languages (PPLs)
+
+PPLs let us write generative models as code and run posterior inference automatically. Examples: [PyMC](https://www.pymc.io/), [NumPyro](https://num.pyro.ai/), [Stan](https://mc-stan.org/).
+
+:::
+
+## Causal Inference and PPLs
+
+::: {style="font-size: 92%;"}
+
+In industry, we estimate causal effects from limited data and under assumptions we cannot fully test. PPLs help in the following ways:
+
+::: {.callout-tip appearance="simple"}
+
+- **The model is the DAG:** we write the data-generating process as code, so every causal assumption is explicit.
+- **Priors:** domain knowledge and past experiments enter the estimate.
+- **Uncertainty:** we get a posterior distribution for every causal quantity.
+- **The `do` operator:** we apply interventions to the model and compute counterfactual predictions.
+- **Flexible structure:** non-linear likelihoods, hierarchical models, latent variables, and measurement models.
+
+:::
+
+::: {.callout-warning appearance="simple"}
+PPLs do not solve **identification**. They help with **estimation** once we state the causal assumptions.
+:::
+
+:::
+
+## Bayesian A/B Testing {.smaller}
+
+::: {.callout-tip appearance="simple"}
+In an A/B test, we randomly assign users to a control group and a treatment group. Random assignment makes the treatment independent of all confounders, observed and unobserved. The hard part moves from identification to estimation under uncertainty. We observe $y_\text{c}$ and $y_\text{t}$ conversions out of $n$ users per group, and we add a Binomial likelihood for them later.
+:::
+
+```{.python code-line-numbers="|1|2-4|5-7|8-11|"}
+with pm.Model() as non_informative_model:
+    conversion_rate_control = pm.Uniform(
+        "conversion_rate_control", lower=0, upper=1
+    )
+    conversion_rate_treatment = pm.Uniform(
+        "conversion_rate_treatment", lower=0, upper=1
+    )
+    relative_lift = pm.Deterministic(
+        "relative_lift",
+        conversion_rate_treatment / conversion_rate_control - 1,
+    )
+```
+
+:::: {.columns}
+::: {.column width="65%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_5_0.svg){fig-align="center" width="480"}
+
+:::
+::: {.column width="35%"}
+
+\begin{align*}
+\text{cr}_\text{c} & \sim \text{Beta}(1, 1) \\
+\text{cr}_\text{t} & \sim \text{Beta}(1, 1) \\
+\text{lift} & = \text{cr}_\text{t} / \text{cr}_\text{c} - 1
+\end{align*}
+
+:::
+::::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Uninformative Priors {.smaller}
+
+:::: {.columns}
+::: {.column width="40.5%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_11_0.png){fig-align="center" width="393"}
+
+:::
+::: {.column width="59.5%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_14_0.png){fig-align="center" width="579"}
+
+:::
+::::
+
+::: {.callout-important}
+## Uninformative priors give implausible lifts.
+
+The relative lift is a ratio of two random variables. With $\text{Beta}(1, 1)$ priors on both conversion rates, a treatment can be $100$ times better than control.
+:::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Informative Priors {.smaller}
+
+We now put informative priors on both conversion rates: $\text{cr}_\text{c}, \text{cr}_\text{t} \sim \text{Beta}(15, 600)$.
+
+:::: {.columns}
+::: {.column width="30%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_23_0.png){fig-align="center" width="250"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_25_0.png){fig-align="center" width="250"}
+
+:::
+::: {.column width="70%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_27_0.png){fig-align="center" width="600"}
+
+::: {.callout-warning}
+## Informative priors still allow large lifts.
+
+Both conversion rates are near $2.4\%$, but the prior still allows lifts of $50\%$, which are rare in practice.
+:::
+
+:::
+::::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Correlated Priors {.smaller}
+
+Most lifts are small, so we set the prior on the **relative lift** itself.
+
+```{.python code-line-numbers="|2-4|5-7|8-11|"}
+with pm.Model() as correlated_model:
+    conversion_rate_control = pm.Beta(
+        "conversion_rate_control", alpha=15, beta=600
+    )
+    relative_lift = pm.Normal(
+        "relative_lift", mu=0, sigma=0.1
+    )
+    conversion_rate_treatment = pm.Deterministic(
+        "conversion_rate_treatment",
+        conversion_rate_control * (1 + relative_lift),
+    )
+```
+
+:::: {.columns}
+::: {.column width="65%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_31_0.svg){fig-align="center" width="400"}
+
+:::
+::: {.column width="35%"}
+
+\begin{align*}
+\text{cr}_\text{c} & \sim \text{Beta}(15, 600) \\
+\text{lift} & \sim \text{Normal}(0, 0.1) \\
+\text{cr}_\text{t} & = \text{cr}_\text{c} (1 + \text{lift})
+\end{align*}
+
+:::
+::::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Correlated Prior Predictive {.smaller}
+
+:::: {.columns}
+::: {.column width="40.5%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_37_0.png){fig-align="center" width="393"}
+
+:::
+::: {.column width="59.5%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_39_0.png){fig-align="center" width="579"}
+
+:::
+::::
+
+::: {.callout-tip}
+## Correlated priors give plausible lifts.
+
+We set the prior on the relative lift directly, so the joint prior of the two conversion rates concentrates on the diagonal.
+:::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Inference with Correlated Priors {.smaller}
+
+We observe $200$ and $350$ conversions out of $10{,}000$ users per group (naive lift $75\%$).
+
+```{.python code-line-numbers="|2|3"}
+with correlated_model:
+    pm.Binomial("n_control", n=n, p=conversion_rate_control, observed=y_c)
+    pm.Binomial("n_treatment", n=n, p=conversion_rate_treatment, observed=y_t)
+```
+
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="65%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_50_0.svg){fig-align="center" width="400"}
+
+:::
+::: {.column width="35%"}
+
+\begin{align*}
+y_\text{c} & \sim \text{Binomial}(n, \text{cr}_\text{c}) \\
+y_\text{t} & \sim \text{Binomial}(n, \text{cr}_\text{t})
+\end{align*}
+
+:::
+::::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## A/B Test Results {.smaller .nostretch}
+
+:::: {.columns style="display: flex; align-items: center; min-height: 540px;"}
+::: {.column width="46%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_54_0.png){fig-align="center" width="469"}
+
+:::
+::: {.column width="54%"}
+
+![](hertie_2026_files/static/images/prior_predictive_ab_testing_59_0.png){fig-align="center" width="546"}
+
+:::
+::::
+
+::: footer
+[Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+:::
+
+## Observed Confounders {.smaller}
+
+Without randomization, we must adjust for confounders. We use the LaLonde data from a job training program (National Supported Work Demonstration, 1970s) and ask whether job training increases earnings.
+
+:::: {.columns}
+::: {.column width="60%"}
+
+- **Treatment:** participation in the job training program (`treat`).
+- **Outcome:** earnings in 1978 (`re78`, in thousands of USD).
+- **Covariates:** education, age, earnings in 1975 (`re75`), race and ethnicity, marital status, degree.
+- **Naive comparison:** the treated group earned $635$ USD less than the comparison group. The $185$ treated units come from the experiment, but the $429$ comparison units come from an observational survey, so treatment was not randomly assigned.
+
+:::
+::: {.column width="40%"}
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_7_0.svg){fig-align="center" width="200"}
+
+::: {.callout-note appearance="simple"}
+We assume that the covariates block every backdoor path (the **backdoor criterion**).
+:::
+
+:::
+::::
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## Regression and the `do` Operator {.smaller}
+
+We have two ways to estimate the ATE:
+
+1. We fit a linear regression and read the estimate of $\beta_{\text{treat}}$ as the ATE:
+
+    $$
+    \text{earnings} = \beta_0 + \beta_{\text{treat}} \cdot \text{treat} + \beta_{\text{covariates}} \cdot \text{covariates} + \varepsilon
+    $$
+
+2. We use the `do` operator:
+
+    $$
+    \text{ATE} = \text{E}[\text{earnings} \mid \text{do}(\text{treat} = 1)] - \text{E}[\text{earnings} \mid \text{do}(\text{treat} = 0)]
+    $$
+
+::: {.callout-note}
+
+## Pearl's `do` Operator
+
+- **Conditioning:** $\text{P}(Y \mid T = t)$ describes the units that *happened* to receive $T = t$. They can differ from the others in their confounders.
+- **Intervening:** $\text{P}(Y \mid \text{do}(T = t))$ describes $Y$ when we **set** $T = t$ for every unit. In the graph, we cut all arrows into $T$, as in a randomized experiment.
+- **Adjustment:** if $X$ satisfies the backdoor criterion (it blocks every backdoor path from $T$ to $Y$ and contains no descendant of $T$), then $\text{P}(Y \mid \text{do}(T = t)) = \sum_{x} \text{P}(Y \mid T = t, X = x) \, \text{P}(X = x)$.
+
+:::
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## The PyMC Model {.smaller}
+
+We write both parts of the DAG as code:
+
+- covariates $\to$ `treat`
+- `treat` + covariates $\to$ earnings
+
+```{.python code-line-numbers="|1-2|3-8|9-19"}
+with pm.Model(coords=coords) as earnings_model:
+    covariates = pm.Data("covariates_data", covariates_obs, dims=("obs_idx", "covariate"))
+    # covariates -> treat
+    intercept_treat = pm.Normal("intercept_treat", mu=0, sigma=10)
+    beta_covariate_treat = pm.Normal("beta_covariate_treat", mu=0, sigma=1, dims="covariate")
+    treat = pm.Bernoulli(
+        "treat", logit_p=intercept_treat + covariates @ beta_covariate_treat, dims="obs_idx"
+    )
+    # treat and covariates -> earnings
+    intercept_earnings = pm.Normal("intercept_earnings", mu=0, sigma=10)
+    beta_treat_earnings = pm.Normal("beta_treat_earnings", mu=0, sigma=1)
+    beta_covariate_earnings = pm.Normal("beta_covariate_earnings", mu=0, sigma=1, dims="covariate")
+    sigma_earnings = pm.HalfNormal("sigma_earnings", sigma=10)
+    mu_earnings = pm.Deterministic(
+        "mu_earnings",
+        intercept_earnings + beta_treat_earnings * treat + covariates @ beta_covariate_earnings,
+        dims="obs_idx",
+    )
+    pm.Normal("earnings", mu=mu_earnings, sigma=sigma_earnings, dims="obs_idx")
+```
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## The PyMC Model Graph {.nostretch}
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_19_0.svg){fig-align="center" width="820"}
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## Conditioning and Intervening {.smaller}
+
+`observe` conditions the generative model on the data, so the same program now defines the likelihood. `do` sets `treat` to $0$ or $1$ for every unit and removes the arrows from the covariates into `treat`.
+
+```{.python code-line-numbers="|1|3-5|6-7"}
+from pymc.model.transform.conditioning import do, observe
+
+conditioned_model = observe(
+    earnings_model, {"treat": training_obs, "earnings": earnings_obs}
+)
+do_0_model = do(conditioned_model, {"treat": np.zeros(n_obs, dtype=np.int32)})
+do_1_model = do(conditioned_model, {"treat": np.ones(n_obs, dtype=np.int32)})
+```
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_45_0.svg){fig-align="center" width="1000"}
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## Two Estimates of the ATE {.smaller}
+
+The coefficient and the `do` contrast agree: $0.55$ thousand USD ($94\%$ HDI $[-0.55, 1.7]$), our ATE estimate under the backdoor assumption.
+
+:::: {.columns style="display: flex; align-items: center; min-height: 480px;"}
+::: {.column width="54%"}
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_42_0.png){fig-align="center" width="527"}
+
+:::
+::: {.column width="46%"}
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_58_0.png){fig-align="center" width="445"}
+
+:::
+::::
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/) and [ChiRho: Backdoor Adjustment, Results](https://basisresearch.github.io/chirho/backdoor.html#Results)
+:::
+
+## A Gamma GLM {.smaller}
+
+:::: {.columns}
+::: {.column width="55%"}
+
+![](hertie_2026_files/static/images/intro_causal_inference_ppl_pymc_78_0.png){fig-align="center" width="560"}
+
+:::
+::: {.column width="45%"}
+
+- Earnings are non-negative and right-skewed. $23\%$ are exactly zero (we shift them by a small constant).
+- We change two lines: a softplus link keeps the mean positive, and `pm.Gamma` replaces `pm.Normal`.
+- With a non-linear link, the coefficient is **not** the ATE.
+- The `do` contrast still gives the ATE on the original scale: mean $0.58$ with $94\%$ HDI $[-0.1, 1.2]$.
+
+::: {.callout-tip appearance="simple"}
+The same `do` code works with a non-linear link.
+:::
+
+:::
+::::
+
+::: footer
+[Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+:::
+
+## Hierarchical Models {.smaller}
+
+An unobserved group effect $G$ drives $X$ and $Y$. The true effect of $X$ on $Y$ is zero.
+
+:::: {.columns}
+::: {.column width="35%"}
+
+![](hertie_2026_files/static/images/fixed_random_2_0.svg){fig-align="center" width="200"}
+
+:::
+::: {.column width="65%"}
+
+![](hertie_2026_files/static/images/fixed_random_54_0_bxy.png){fig-align="center" width="520"}
+
+:::
+::::
+
+- **Regularization:** hierarchies are an effective regularization. The group intercepts come from a common distribution, so partial pooling shrinks noisy group estimates toward the population mean.
+- **Fixed and random effects:** we can study both through this lens. A hierarchy alone does not make the model better. Here the random intercepts model is still biased.
+
+::: footer
+[Fixed and Random Effects Models: A Simulated Study](https://juanitorduz.github.io/fixed_random/), after [Statistical Rethinking 2026, Lecture B04](https://www.youtube.com/watch?v=XNNcN8sU8us)
+:::
+
+## Marketing Measurement Problem {.smaller}
+
+::: {.callout-tip}
+## The Business Question
+
+How should we split next quarter's marketing budget across channels to maximize sales? To answer it, we need the **efficiency** of each channel: the extra sales that one more unit of spend brings.
+:::
+
+::: {style="font-size: 85%;"}
+
+Attribution assigns each conversion to the ads in the user's path. **Last-touch** attribution gives all the credit to the last ad. **Multi-touch** attribution splits it across the tracked ads, with a rule or a data-driven model. Consider a user who sees a `Social` ad, opens an `Email`, clicks a `Search` ad, and buys:
+
+| Credit | `Social` | `Email` | `Search` |
+|:--|:-:|:-:|:-:|
+| Last touch | $0\%$ | $0\%$ | $100\%$ |
+| Multi-touch (equal shares) | $33\%$ | $33\%$ | $33\%$ |
+
+:::
+
+::: {.callout-warning}
+## Attribution Does Not Measure Incrementality
+
+- **Privacy:** consent rules ([GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj)) and platform changes ([Apple's App Tracking Transparency](https://developer.apple.com/documentation/apptrackingtransparency)) remove touchpoints from the paths. Offline channels such as TV were never in them.
+- **Incrementality:** attribution gives credit for every sale, even when the user would have bought without any ad. We want the extra sales that a channel *causes*: a `do` contrast.
+:::
+
+::: footer
+[Gordon et al. (2019), *Marketing Science*: observational methods often fail to recover the lift of field experiments.](https://doi.org/10.1287/mksc.2018.1135)
+:::
+
+## Marketing Mix Models {.smaller}
+
+In marketing, budgets are rarely randomized, so we estimate channel effects from observational time series. These are aggregate data, for example weekly spend and sales. We need no user-level tracking, and offline channels such as TV are in the data.
+
+A marketing mix model (MMM) is a regression of sales $y_t$ on transformed media spend $x_{m,t}$ and control variables $z_{k,t}$ (trend, seasonality, holidays):
+
+$$
+y_t = \beta_0(t) + \sum_{m} \beta_m(t) f_m(x_{m,t}) + \sum_{k} \gamma_k z_{k,t} + \varepsilon_t
+$$
+
+where $f_m$ is the media transformation of channel $m$ (next slide). The intercept $\beta_0(t)$ and the channel coefficients $\beta_m(t)$ can vary over time, for example with Gaussian processes.
+
+::: {.callout-note appearance="simple"}
+The data are short (typically $2$ to $3$ years of weekly data), the media channels are correlated, and some confounders are unobserved. Bayesian MMMs add domain knowledge through priors, calibration with experiments, and posterior uncertainty for budget decisions.
+:::
+
+::: footer
+[Jin, Yuxue, et al. "Bayesian methods for media mix modeling with carryover and shape effects." (2017).](https://research.google/pubs/pub46001/)
+:::
+
+## Adstock and Saturation {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+
+The **adstock** transformation models carryover: the effect of an ad persists and decays over time.
+
+$$
+\text{adstock}(x_{m, t}; \alpha, L) = \frac{\sum_{j=0}^{L-1} \alpha^{j} x_{m, t-j}}{\sum_{j=0}^{L-1} \alpha^{j}}
+$$
+
+for $\alpha \in [0, 1]$ and $L$ the maximum lag.
+
+![](hertie_2026_files/static/images/geometric_adstock.png){fig-align="center" width="400"}
+
+:::
+::: {.column width="50%"}
+
+The **saturation** transformation models diminishing returns: each extra unit of spend has a smaller effect.
+
+$$
+\text{saturation}(x; \eta) = \frac{1 - \exp(-\eta x)}{1 + \exp(-\eta x)}
+$$
+
+for $\eta > 0$.
+
+![](hertie_2026_files/static/images/logistic_saturation.png){fig-align="center" width="400"}
+
+:::
+::::
+
+::: footer
+Adstock: [Jin et al. (2017)](https://research.google/pubs/pub46001/). Saturation: [PyMC-Marketing `LogisticSaturation`](https://www.pymc-marketing.io/en/stable/api/generated/pymc_marketing.mmm.components.saturation.LogisticSaturation.html).
+:::
+
+## Return on Ad Spend {.smaller}
+
+:::: {.columns}
+::: {.column width="42%"}
+
+An MMM splits sales into a baseline, seasonality, and channel contributions (right).
+
+The **return on ad spend (ROAS)** of channel $m$ compares the expected sales with and without the channel, per unit of spend. It is an ATE per unit of spend, for a continuous treatment that was not randomized.
+
+:::
+::: {.column width="58%"}
+
+![](hertie_2026_files/static/images/mmm_roas.png){fig-align="center" width="560"}
+
+:::
+::::
+
+$$
+\text{ROAS}_m = \frac{\sum_t \left(\text{E}[y_t \mid \text{do}(x_m = x_m^{\text{obs}})] - \text{E}[y_t \mid \text{do}(x_m = 0)]\right)}{\sum_t x_{m,t}}
+$$
+
+::: footer
+[PyMC-Marketing](https://www.pymc-marketing.io/)
+:::
+
+## Unobserved Confounders {.smaller}
+
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="45%"}
+
+![](hertie_2026_files/static/images/dag.svg){fig-align="center" width="420"}
+
+:::
+::: {.column width="55%"}
+
+We simulate $2.5$ years of weekly data with two channels, `x1` and `x2`, and sales `y`.
+
+- `z` is a confounder: it drives the spend on `x1` and the sales `y`.
+- The models include trend and seasonality. If we leave out `z`, the backdoor path through `z` stays open.
+- **Model 1** includes `z`. **Model 2** leaves `z` out, as if we could not observe it.
+- We know the true ROAS of each channel because we simulate the data.
+
+:::
+::::
+
+::: {.callout-important appearance="simple"}
+This is the job training example again, but we cannot adjust for `z`, and the data offer no proxies to model it as a latent variable.
+:::
+
+::: footer
+[Media Mix Model and Experimental Calibration: A Simulation Study](https://juanitorduz.github.io/mmm_roas/)
+:::
+
+## Biased ROAS {.smaller .nostretch}
+
+![](hertie_2026_files/static/images/roas_posterior_2.png){fig-align="center" width="640"}
+
+::: {.callout-tip appearance="simple"}
+We bring experimental results into the model in one of two ways:
+
+- Priors on the ROAS ([Zhang et al., 2024](https://research.google/pubs/media-mix-model-calibration-with-bayesian-priors/)).
+- An additional likelihood for lift tests, which are experiments on one channel ([PyMC-Marketing, Dean et al., 2026](https://doi.org/10.21105/joss.10805)).
+:::
+
+::: footer
+[PyMC-Marketing: Mitigating Unobserved Confounders in MMMs with Lift Test Likelihoods](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_roas.html)
+:::
+
+## Calibration with Experiments {.smaller}
+
+As in the A/B test, we put the prior on the quantity we know about: the ROAS.
+
+:::: {.columns}
+::: {.column width="50%"}
+
+We write each media coefficient as a function of the channel's ROAS (simplified, with a constant $\beta_m$):
+
+$$
+\beta_m = \frac{\text{ROAS}_m \sum_{t} x_{m,t}}{\sum_{t} \left(f(x_{m,t}) - f(\tilde{x}_{m,t})\right)}
+$$
+
+where $f$ is the media transformation (adstock and saturation) and $\tilde{x}_{m}$ is the spend with channel $m$ turned off.
+
+:::
+::: {.column width="50%"}
+
+We can now put a prior on the ROAS of each channel, for example from a past experiment. Here we center the priors at $95$ and $170$, close to the truth (scaled data below).
+
+![](hertie_2026_files/static/images/roas_priors.png){fig-align="center" width="400"}
+
+:::
+::::
+
+::: {.callout-note appearance="simple"}
+The [frugal parameterization](https://juanitorduz.github.io/frugal_parametrization_pymc/) of [Evans and Didelez (2024)](https://doi.org/10.1093/jrsssb/qkad058) follows a related idea: it makes the causal effect a parameter of the model, so we can put a prior on it directly.
+:::
+
+::: footer
+[Zhang et al. (2024)](https://research.google/pubs/media-mix-model-calibration-with-bayesian-priors/) and [Media Mix Model and Experimental Calibration: A Simulation Study](https://juanitorduz.github.io/mmm_roas/)
+:::
+
+## ROAS Prior Results {.smaller .nostretch}
+
+We keep `z` out and put ROAS priors on both channels (Model 3 in the blog post).
+
+![](hertie_2026_files/static/images/roas_posterior_3.png){fig-align="center" width="820"}
+
+::: footer
+[Media Mix Model and Experimental Calibration: A Simulation Study](https://juanitorduz.github.io/mmm_roas/)
+:::
+
+## Lift Test Calibration {.smaller}
+
+::: {.callout-tip appearance="simple"}
+A **lift test** is an A/B test on one channel. We change the spend in some regions or time periods and measure the change in sales. Here the lift is an absolute change in sales, not a relative one.
+:::
+
+:::: {.columns}
+::: {.column width="60%"}
+
+![](hertie_2026_files/static/images/lift_test_curves.png){fig-align="center" width="620"}
+
+:::
+::: {.column width="40%"}
+
+- Each triangle is one lift test from $x$ to $x + \Delta x$. Its vertical side is the true change in contribution. The red point is the measured change with $\pm 1$ standard error.
+- The model predicts each lift from its saturation curve. The measured lift enters as an **additional likelihood**.
+- The saturation parameters must explain the sales and the experiments.
+
+:::
+::::
+
+::: footer
+[PyMC-Marketing: Lift Test Calibration](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_lift_test.html)
+:::
+
+## Lift Test Results {.smaller .nostretch}
+
+We keep `z` out of the model and add the lift tests as an additional likelihood.
+
+![](hertie_2026_files/static/images/roas_posterior_4.png){fig-align="center" width="780"}
+
+::: footer
+[PyMC-Marketing: Mitigating Unobserved Confounders in MMMs with Lift Test Likelihoods](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_roas.html)
+:::
+
+## Funnel Models in Marketing {.smaller}
+
+An omitted confounder biased the previous models. Funnels add a different risk: a mediator that we add as a regressor.
+
+::: {.callout-note appearance="simple"}
+We use the PyMC-Marketing MMM case study ($209$ weeks of synthetic sales data).
+:::
+
+:::: {.columns}
+::: {.column width="58%"}
+
+- **Upper funnel** channels build awareness: `TV`, `Radio`, `Newspaper`.
+- **Lower funnel** channels capture existing demand, like paid search (search engine marketing, SEM): `sem_spend`.
+- Paid search is $26.9\%$ of the modeled media spend. Its spend and impressions (how often the ads show) both correlate with sales ($0.59$).
+
+:::
+::: {.column width="42%"}
+
+![](hertie_2026_files/static/images/sem_spend_impressions.png){fig-align="center" width="400"}
+
+:::
+::::
+
+::: {.callout-important appearance="simple"}
+Two stories fit the data: paid search drives sales, or it harvests demand that the upper funnel created. Correlation cannot separate them.
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## The Funnel DAG {.smaller .nostretch}
+
+![](hertie_2026_files/static/images/funnel_dag.svg){fig-align="center" width="900"}
+
+- `TV`, `Radio`, and `Newspaper` act on sales directly and through **latent demand** $D$.
+- The paid search budget $B$ adds to $D$. The sum is the **mediator** $M^*$ (the demand that paid search reaches). Here $B$ is exogenous.
+- Search impressions measure $M^*$ and do not cause sales. Dashed nodes are latent.
+- In practice, paid search spend also follows demand, so adding it as a channel conditions on the mediator ([Chan and Perry, 2017](https://storage.googleapis.com/gweb-research2023-media/pubtools/3803.pdf): *"Downstream ads should not be included with exogenously-determined ads in a single regression equation."*).
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## Funnel Model Intuition
+
+::: {style="font-size: 85%;"}
+
+Let's follow the demand for the product through the funnel in one week.
+
+- **Interest:** some people look for the product anyway. `TV`, `Radio`, and `Newspaper` bring more of them, with a lag.
+- **Search:** paid search ads reach these people. More search spend buys more queries and higher positions, so it reaches extra people.
+- **Measurement:** we never see this demand. Search impressions grow with it, but they do not cause sales.
+- **Sales:** the demand that paid search reaches turns into sales. All other channels also act on sales directly.
+
+::: {.callout-tip appearance="simple"}
+Search sales are not all search's doing. The model splits the demand behind them into interest that exists anyway, the upper funnel, and the paid search spend itself.
+:::
+
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## Funnel Model Components
+
+::: {style="font-size: 76%;"}
+
+We now give each part a symbol. The index $t$ is the week.
+
+- **Demand pool** $D_t$: a baseline plus what the spend $U_{t,c}$ of each upper funnel channel $c$ adds.
+- **Search demand** $M^*_t$: the pool $D_t$ plus the demand that the paid search spend $B_t$ adds. A parameter $\lambda \ge 0$ sets the size of this addition. If $\lambda = 0$, paid search creates no new demand, and its ads only reach people who would search anyway. We estimate $\lambda$ to split search demand into what was already there and what the spend added.
+- **Measurement** $I_t$: the search impressions measure $M^*_t$. They do not enter the sales equation.
+- **Sales** $\mu_t$: the mean of sales is $\text{MMM}_t$ (the direct terms of the other channels and the controls) plus the sales that $M^*_t$ turns into. Paid search has no direct term.
+
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## Funnel Model Structure {.smaller}
+
+We write the four components as equations, plus the sales likelihood:
+
+$$
+\begin{align*}
+D_t & = \text{baseline} + \sum_{c \in \text{upper}} \text{sat}^{uf}\left(\text{adstock}^{uf}({\color{#fa7c17} U_{t,c}})\right) \\
+M^{*}_t & = D_t + \lambda \, \frac{{\color{#fa7c17} B_t}}{{\color{#328c06} s_{B}}} \\
+{\color{#fa7c17} I_t} & \sim \text{TruncatedNormal}\left({\color{#328c06} s_{I}} \, M^{*}_t, \sigma_{I}, \text{lower}=0\right) \\
+\mu_t & = \text{MMM}_t + \text{sat}^{lf}\left(\text{adstock}^{lf}(M^{*}_t)\right) \\
+{\color{#fa7c17} y_t} & \sim \text{TruncatedNormal}\left(\mu_t, \sigma, \text{lower}=0\right)
+\end{align*}
+$$
+
+The [orange]{style="color: #fa7c17;"} quantities are observed (spend, impressions, and sales), and $D_t$ and $M^*_t$ are latent. The [green]{style="color: #328c06;"} scales ${\color{#328c06} s_B}$ and ${\color{#328c06} s_I}$ are fixed constants: the maxima of $B_t$ and $I_t$ in the data. The noise scales are $\sigma_I$ and $\sigma$, and $uf$ and $lf$ mark the upper and lower funnel.
+
+::: {.callout-note appearance="simple"}
+The impressions equation is the **measurement model** of a structural equation model. $M^*_t$ has no natural unit, so we fix its coefficient at one (times $s_I$): $M^*_t = 1$ is the busiest week of impressions.
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## Funnel Model in PyMC-Marketing {.smaller}
+
+The funnel is a custom `MuEffect`. Its `create_effect` method builds $D_t$, $M^*_t$, and the impressions likelihood, and returns the term that the MMM adds to $\mu_t$.
+
+::: {style="font-size: 90%;"}
+
+```{.python code-line-numbers="|1-2|3-6|7-10|11-15|16-23|24-27"}
+class FunnelEffect(DataVarMuEffect):
+    def create_effect(self, mmm: MMM) -> XTensorVariable:  # term added to mu_t
+        # upper funnel spend (TV, Radio, Newspaper), read from the MMM's own channel data
+        channel_index = [mmm.channel_columns.index(c) for c in self.upper_channels]
+        upper = mmm.channel_data_scaled.isel(channel=channel_index)
+        upper = upper.rename({"channel": "channel_upper"})
+        # demand pool D_t
+        baseline = pmd.HalfNormal("funnel_baseline", sigma=1.0)
+        upper_on_demand = self.upper_transform(upper, dim="date").sum(dim="channel_upper")
+        demand = pmd.Deterministic("funnel_demand", baseline + upper_on_demand)
+        # search demand M*_t
+        lam = pmd.HalfNormal("funnel_lambda", sigma=0.5)
+        mediator = pmd.Deterministic(
+            "funnel_mediator", demand + lam * mmm.model["sem_spend"] / self.sem_scale
+        )
+        # measurement I_t: the impressions likelihood
+        pmd.TruncatedNormal(
+            "funnel_sem_impressions_likelihood",
+            mu=self.impressions_scale * mediator,
+            sigma=pmd.HalfNormal("funnel_sigma_s", sigma=0.2 * self.impressions_scale),
+            lower=0.0,
+            observed=mmm.model["sem_impressions"],
+        )
+        # sat_lf(adstock_lf(M*_t)): the term that the MMM adds to mu_t
+        return pmd.Deterministic(
+            "funnel_effect_contribution", self.demand_transform(mediator, dim="date")
+        )
+```
+
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, The Funnel Effect](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#the-funnel-effect) (condensed)
+:::
+
+## Model Building and Calibration {.smaller}
+
+We attach the funnel effect to the MMM. The order matters: we build the model, keep the contributions in sales units, add the calibration, and then fit.
+
+```{.python code-line-numbers="|1-3|5-11|13-20|22"}
+# base MMM + FunnelEffect (make_mmm calls mmm.add_mu_effect)
+mmm = make_mmm(X)
+mmm.build_model(X=make_funnel_dataset(X, y))
+
+# keep the contributions in sales units (the ROAS calibration needs them)
+mmm.add_original_scale_contribution_variable(
+    var=[
+        "channel_contribution", "control_contribution", "intercept_contribution",
+        "yearly_seasonality_contribution", "funnel_effect_contribution", "y",
+    ]
+)
+
+# calibration: experiment ROAS ~ Normal(model ROAS, sigma) per tested channel
+mmm.add_cost_per_target_calibration(
+    data=X,  # spend in original units
+    calibration_data=roas_calibration_df,  # columns: channel, roas, sigma
+    name_prefix="roas_calibration",
+    target_column="roas",
+    target_per_cost=True,  # contribution / spend, so ROAS
+)
+
+pm.model_to_graphviz(mmm.model)
+```
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, Final Model](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#final-model) and [Calibrating an MMM with ROAS Estimates](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_roas_calibration.html)
+:::
+
+## Funnel Model Graph {.smaller .nostretch}
+
+The model fits three data sources at once (gray nodes): the sales `y`, the SEM impressions, and the two experiments in `roas_calibration`. The nodes `funnel_demand` and `funnel_mediator` are $D_t$ and $M^*_t$.
+
+![](hertie_2026_files/static/images/funnel_model_graph.svg){fig-align="center" width="960"}
+
+::: {.callout-note appearance="simple"}
+The experiments calibrate `Online Display` and `Direct Mail`, which have a direct path only. This calibration constrains the direct contribution, but an experiment on an upper funnel channel measures the direct plus the mediated effect.
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, Final Model](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#final-model)
+:::
+
+## Direct and Mediated Contributions {.smaller}
+
+:::: {.columns}
+::: {.column width="55%"}
+
+![](hertie_2026_files/static/images/direct_mediated_contributions.png){fig-align="center" width="520"}
+
+:::
+::: {.column width="45%"}
+
+- We compute the mediated part with an intervention: we set the spend of one upper funnel channel to zero and push the change through $D$ and $M^*$ to sales.
+- The mediated share of each channel's total effect is about $6\%$ (`Newspaper`), $12\%$ (`TV`), and $25\%$ (`Radio`). The lower ends of the $94\%$ HDIs reach zero.
+- The shares are small because about $41\%$ of the mediator comes from the baseline and $49\%$ from paid search's own spend. Only about $10\%$ comes from upper funnel media.
+
+:::
+::::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+:::
+
+## Channel Synergies {.smaller .nostretch}
+
+The **givers** `TV`, `Radio`, `Newspaper`, and `sem_spend` feed the search demand. We set one giver to zero and read what the SEM path into sales loses.
+
+![](hertie_2026_files/static/images/sem_path_shares.png){fig-align="center" width="640"}
+
+::: {style="font-size: 80%;"}
+
+- **No media (intercept):** the baseline of $D_t$, the search demand that exists with all spend at zero (people who look for the product anyway).
+- **Reading the $41\%$:** about $41\%$ of the sales on the search path come from people who search anyway. No channel gets credit for them, so search sales overstate what paid search causes.
+- **Pass-through:** paid search's own spend adds $48\%$. `TV`, `Radio`, and `Newspaper` add about $10\%$ together, each with an HDI that reaches zero. Only an upper funnel experiment can test this path.
+
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, Channel Synergies](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#channel-synergies)
+:::
+
+## Budget Optimization {.smaller}
+
+Let $b_m$ be the weekly spend of channel $m$ that we hold over the planning window, $B$ the total weekly budget, $[l_m, u_m]$ the guardrails of channel $m$, and $R(b; \theta)$ the sales response over the window for the plan $b$ and the model parameters $\theta$. We solve
+
+$$
+\max_{b} \; \text{E}\left[R(b; \theta) \mid y\right] \quad \text{subject to} \quad \sum_{m} b_m = B, \quad l_m \le b_m \le u_m
+$$
+
+:::: {.columns .equal-callouts}
+::: {.column width="33%"}
+
+::: {.callout-important}
+## Plans Are Interventions
+
+Each plan is an intervention $\text{do}(x = b)$. The plan relies on the causal estimates of the response curves, so calibration matters here.
+:::
+
+:::
+::: {.column width="33%"}
+
+::: {.callout-tip}
+## Marginal Returns
+
+Because of saturation, the optimizer moves money from channels with a low marginal return to channels with a high marginal return, until the marginal returns match or a guardrail binds.
+:::
+
+:::
+::: {.column width="33%"}
+
+::: {.callout-note}
+## Guardrails and Risk
+
+The guardrails keep the plan close to the spend we observed. The posterior gives a distribution of the response for each plan, so we can also optimize a risk-aware utility instead of the mean.
+:::
+
+:::
+::::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, Budget Optimization](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#budget-optimization)
+:::
+
+## Funnel-Aware Budget Optimization {.smaller}
+
+All three plans share the posterior, budget, $13$-week window, and $\pm 50\%$ guardrails.
+
+:::: {.columns}
+::: {.column width="55%"}
+
+![](hertie_2026_files/static/images/budget_allocation.png){fig-align="center" width="450"}
+
+:::
+::: {.column width="45%"}
+
+:::: {style="font-size: 80%;"}
+
+- [**Direct-only:**]{style="color: #2a2eec;"} maximizes the direct media contribution. It cannot see the path through $M^*$, so `sem_spend` stays at its historical level.
+- [**Funnel, SEM pinned:**]{style="color: #328c06;"} maximizes the total response, direct plus mediated. **Pinned** means that `sem_spend` is fixed at its historical level, so only the media channels move.
+- [**Funnel-aware:**]{style="color: #fa7c17;"} maximizes the total response, and `sem_spend` can move within its own $\pm 50\%$ band.
+
+::::
+
+:::
+::::
+
+::: {.callout-tip appearance="simple"}
+::: {style="font-size: 90%;"}
+- **Pinned against direct-only:** both spend the same on paid search. Direct-only counts only the sales that a `TV` dollar brings directly. Pinned also counts the sales that it brings through paid search. Any difference between the two plans comes from counting these extra sales.
+- **Funnel-aware against pinned:** both count these extra sales, but only funnel-aware can change `sem_spend`. Any difference comes from changing the paid search budget.
+:::
+:::
+
+::: footer
+[PyMC-Marketing: MMM Case Study II, Budget Optimization](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html#budget-optimization)
+:::
+
+## Exploration and Exploitation {.smaller .nostretch}
+
+We do not fit an MMM once. We re-fit it, usually every quarter, and the budget split decides what the next fit can learn.
+
+![](hertie_2026_files/static/images/mmm_loop_rl_cycle.png){fig-align="center" width="700"}
+
+- **Exploitation:** spend where the model already sees the best return.
+- **Exploration:** spend at other levels so that the next fit can trace the saturation curves.
+
+::: footer
+[PyMC Labs: Exploration vs Exploitation in Marketing Budget Allocation](https://www.pymc-labs.com/blog-posts/exploration-vs-exploitation-marketing-budget-allocation)
+:::
+
+## Exploration Policies {.smaller}
+
+In a simulated market with known true curves, we re-fit the MMM every week for a year. The model starts out wrong about a channel that the optimizer does not fund.
+
+:::: {.columns}
+::: {.column width="55%"}
+
+![](hertie_2026_files/static/images/mmm_loop_dollars_bar.png){fig-align="center" width="560"}
+
+:::
+::: {.column width="45%"}
+
+:::: {style="font-size: 75%;"}
+
+- **Baseline:** `greedy` only exploits.
+- **Unaimed:** `eps-greedy` moves a slice at random.
+- **Aimed at revenue:** `thompson` and `ucb` are bandit rules (Thompson sampling, upper confidence bound). `aggressive` re-plans every week.
+- **Aimed at learning:** `directed` moves the slice to where the posterior curves disagree most (Bayesian experimental design). `annealed` explores less over time.
+- **Measurement ceiling:** `spread` keeps every channel's spend moving.
+
+::::
+
+:::
+::::
+
+::: {.callout-tip appearance="simple"}
+Pure exploitation never finds the underrated channel. Aimed exploration costs about $\$178\text{K}$ a year in a stable market. When the model underrates a channel that it does not fund, aimed exploration earns about $\$15\text{M}$ a year more than `greedy`.
+:::
+
+::: footer
+[Orduz & De Rosa (2026): Earning and Learning in Media Mix Models](https://cdn.jsdelivr.net/gh/pymc-labs/mmm-bandits-opt@main/earning-and-learning-in-media-mix-models.pdf)
+:::
+
+## Amortized Bayesian Inference {.smaller .nostretch}
+
+Markov chain Monte Carlo (MCMC) starts from scratch for every new dataset. Amortized Bayesian inference trains a neural network once on simulations from the model.
+
+![](hertie_2026_files/static/images/abi_approximation_loop.png){fig-align="center" width="580"}
+
+- **Simulator only:** we need draws from the model, not a tractable likelihood.
+- **Many refits:** after the training cost, each new posterior takes milliseconds.
+- **Trust:** on data outside the simulations, the network can fail silently.
+
+::: footer
+[PyMC Labs: Amortized Bayesian Inference](https://www.pymc-labs.com/blog-posts/amortized-bayesian-inference), figure from Stefan Radev's PyMC Labs webinar
+:::
+
+## Marketing Foundational Models {.smaller .nostretch}
+
+Marketing Foundational Models (MFM) apply this idea to MMMs. A model trained on simulated marketing worlds returns the sales contributions of a new dataset in one pass.
+
+![](hertie_2026_files/static/images/mfm_simulate_train_use.png){fig-align="center" width="860"}
+
+- **Causal graphs:** each draw samples a plausible causal graph and the sales split under it.
+- **Latent truth:** contributions are latent, so all tests so far use simulated worlds.
+- **Early prototype:** it is not yet ready to drive budget decisions on its own.
+
+::: footer
+[PyMC Labs: Marketing Foundational Models](https://www.pymc-labs.com/marketing-foundation-models)
+:::
+
+## OSS Bayesian Causal Inference {.smaller}
+
+PyMC Labs maintains three open-source packages for Bayesian causal inference, all built on [PyMC](https://www.pymc.io/).
+
+:::: {.columns style="text-align: center; font-size: 80%;"}
+::: {.column width="33%"}
+
+![](hertie_2026_files/static/images/logos/causalpy.png){fig-align="center" height="150"}
+
+**[CausalPy](https://github.com/pymc-labs/CausalPy)**
+
+Quasi-experiments: difference-in-differences, synthetic control, regression discontinuity, and more.
+
+[Documentation](https://causalpy.readthedocs.io/)
+
+:::
+::: {.column width="33%"}
+
+![](hertie_2026_files/static/images/logos/pathmc.png){fig-align="center" height="150"}
+
+**[PathMC](https://github.com/pymc-labs/pathmc)**
+
+Structural causal models with identification checks and `do` interventions.
+
+[Documentation](https://pathmc.pymc-labs.com/)
+
+:::
+::: {.column width="33%"}
+
+![](hertie_2026_files/static/images/logos/pymc-marketing.jpg){fig-align="center" height="150"}
+
+**[PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing)**
+
+Marketing mix models with lift test calibration, budget optimization, and customer lifetime value.
+
+[Documentation](https://www.pymc-marketing.io/)
+
+:::
+::::
+
+::: {.callout-tip appearance="simple"}
+All three packages are open source under the Apache 2.0 license. We welcome issues and contributions.
+:::
+
+::: footer
+[github.com/pymc-labs](https://github.com/pymc-labs)
+:::
+
+## Takeaways {.smaller}
+
+- **The model states the assumptions.** We write the DAG as code.
+- **Priors and experiments carry outside information.** Lift priors rule out implausible lifts in A/B tests. ROAS priors and lift tests reduce confounding bias in MMMs.
+- **The same `do` query works across models.** It applies to regressions, GLMs, MMMs, and funnel models.
+- **Hierarchies regularize.** They do not replace thinking about the DAG.
+- **The causal structure changes decisions.** The funnel model tells us how much to spend on paid search.
+- **An MMM is a decision loop, not just a model.** We fit, calibrate, optimize the budget, spend, and re-fit. Each budget trades earning now against learning for the next fit, and a small, aimed exploration budget keeps the loop learning.
+- **Amortized inference trains once.** Amortized Bayesian inference and MFM learn from simulations, then handle new data in seconds.
+
+## References {.smaller}
+
+::: {style="font-size: 80%;"}
+
+:::: {.columns}
+::: {.column width="70%"}
+
+#### Blog Posts
+
+- [Prior Predictive Modeling in Bayesian AB Testing](https://juanitorduz.github.io/prior_predictive_ab_testing/)
+- [Introduction to Causal Inference with PPLs](https://juanitorduz.github.io/intro_causal_inference_ppl_pymc/)
+- [Fixed and Random Effects Models: A Simulated Study](https://juanitorduz.github.io/fixed_random/)
+- [Media Mix Model and Experimental Calibration: A Simulation Study](https://juanitorduz.github.io/mmm_roas/)
+- [The Frugal Parameterization for Bayesian Causal Inference in PyMC](https://juanitorduz.github.io/frugal_parametrization_pymc/)
+
+#### PyMC-Marketing Notebooks
+
+- [Mitigating Unobserved Confounders in MMMs with Lift Test Likelihoods](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_roas.html)
+- [Lift Test Calibration](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_lift_test.html)
+- [MMM Case Study II: Funnel-Aware Modeling, ROAS Calibration, and Budget Planning](https://www.pymc-marketing.io/en/stable/notebooks/mmm/mmm_case_study2.html)
+
+#### Current Research
+
+- [PyMC Labs: Amortized Bayesian Inference](https://www.pymc-labs.com/blog-posts/amortized-bayesian-inference)
+- [PyMC Labs: Marketing Foundational Models](https://www.pymc-labs.com/marketing-foundation-models)
+- [PyMC Labs: Exploration vs Exploitation in Marketing Budget Allocation](https://www.pymc-labs.com/blog-posts/exploration-vs-exploitation-marketing-budget-allocation)
+
+:::
+::: {.column width="30%"}
+
+#### Packages
+
+- [CausalPy](https://causalpy.readthedocs.io/)
+- [ChiRho](https://github.com/BasisResearch/chirho)
+- [NumPyro](https://num.pyro.ai/)
+- [PathMC](https://github.com/pymc-labs/pathmc)
+- [PyMC](https://www.pymc.io/)
+- [PyMC-Marketing](https://www.pymc-marketing.io/)
+
+#### Books
+
+- Pearl, J., Glymour, M. & Jewell, N. P. (2016). [*Causal Inference in Statistics: A Primer*.](http://bayes.cs.ucla.edu/PRIMER/)
+- McElreath, R. (2020). [*Statistical Rethinking* (2nd ed.).](https://xcelab.net/rm/)
+
+:::
+::::
+
+:::
+
+## References {.smaller}
+
+::: {style="font-size: 70%;"}
+
+#### Papers
+
+- Splawa-Neyman, J. (1923, translated 1990). [On the application of probability theory to agricultural experiments.](https://doi.org/10.1214/ss/1177012031) *Statistical Science*.
+- Rubin, D. B. (1974). [Estimating causal effects of treatments in randomized and nonrandomized studies.](https://doi.org/10.1037/h0037350) *Journal of Educational Psychology*.
+- LaLonde, R. J. (1986). [Evaluating the econometric evaluations of training programs with experimental data.](https://www.jstor.org/stable/1806062) *American Economic Review*.
+- Dehejia, R. H. & Wahba, S. (1999). [Causal effects in nonexperimental studies: reevaluating the evaluation of training programs.](https://doi.org/10.1080/01621459.1999.10473858) *Journal of the American Statistical Association*.
+- Jin, Y. et al. (2017). [Bayesian methods for media mix modeling with carryover and shape effects.](https://research.google/pubs/pub46001/)
+- Chan, D. & Perry, M. (2017). [Challenges and opportunities in media mix modeling.](https://storage.googleapis.com/gweb-research2023-media/pubtools/3803.pdf)
+- Gordon, B. R., Zettelmeyer, F., Bhargava, N. & Chapsky, D. (2019). [A comparison of approaches to advertising measurement: evidence from big field experiments at Facebook.](https://doi.org/10.1287/mksc.2018.1135) *Marketing Science*.
+- Zhang, Y. et al. (2024). [Media mix model calibration with Bayesian priors.](https://research.google/pubs/media-mix-model-calibration-with-bayesian-priors/)
+- Evans, R. J. & Didelez, V. (2024). [Parameterizing and simulating from causal models.](https://doi.org/10.1093/jrsssb/qkad058) *Journal of the Royal Statistical Society Series B*.
+- Orduz, J. & De Rosa, R. (2026). [Earning and learning in media mix models.](https://cdn.jsdelivr.net/gh/pymc-labs/mmm-bandits-opt@main/earning-and-learning-in-media-mix-models.pdf) PyMC Labs.
+- Dean, W., Orduz, J., et al. (2026). [PyMC-Marketing: Bayesian marketing mix models and customer analytics in Python.](https://doi.org/10.21105/joss.10805) *Journal of Open Source Software*.
+
+:::
+
+## [Thank You!]{style="color: white;"} {background-image="hertie_2026_files/static/images/logos/pymc-labs-black.jpg"}
+
+#### [juan.orduz@pymc-labs.com](mailto:juan.orduz@pymc-labs.com){style="color: white;"}
