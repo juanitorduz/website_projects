@@ -262,7 +262,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/xarray-2026.9.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/xarray-einstats-0.11.0-pyhd8ed1ab_0.conda
       - pypi: git+https://github.com/geomstats/geomstats.git?branch=main#1b42ec9fa9879cdfedf79cadc5adaeca300bf51b
-      - pypi: git+https://github.com/juanitorduz/numpyro_forecast?branch=main#ba3c232d9e2bafd50793f07d2a9f5b663b09b2ee
       - pypi: https://files.pythonhosted.org/packages/02/08/9c41fb51ab5b43eb21674aff13df270e8ba6c4b29c8624e328dc7a9482af/distlib-0.4.3-py2.py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl
@@ -375,6 +374,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/7e/32/a7125fb28c4261a627f999d5fb4afff25b523800faed2c30979949d6facd/pydot-4.0.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/7e/d7/e42622e75950ae295df1ab5941d3b36d20a01915005cd4f6be3721a0dd3c/dynamax-1.0.2-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/7f/8a/af4bd5ad0c16902a0cd0bb7a23548c584c0af4d8c88ae69e4fd63f0c37d6/numpyro_forecast-0.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/83/e1/a82501dae7e5223c601f79d55ba1c979f118eb162196eea1fb444404a353/pathmc-0.4.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/84/74/7ab326977732ccc480740af26d81cf99a41e5c92d7e035d31855ec0e4f0a/cd_dynamax-0.5.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/86/e2/3fc14cd4ed4633e8d69e81f85dc7cf4615852dd605d5ebdfbf9bccc2c2a3/datasetsforecast-1.0.0-py3-none-any.whl
@@ -706,7 +706,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zlib-ng-2.3.3-h31dac16_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.5.7-hf451053_7.conda
       - pypi: git+https://github.com/geomstats/geomstats.git?branch=main#1b42ec9fa9879cdfedf79cadc5adaeca300bf51b
-      - pypi: git+https://github.com/juanitorduz/numpyro_forecast?branch=main#ba3c232d9e2bafd50793f07d2a9f5b663b09b2ee
       - pypi: https://files.pythonhosted.org/packages/02/08/9c41fb51ab5b43eb21674aff13df270e8ba6c4b29c8624e328dc7a9482af/distlib-0.4.3-py2.py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/37/b751de2b59b0197a1d92a5dd491de88e8a5e928c2e6562581974f1e85263/rpds_py-2026.9.1-cp314-cp314-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
@@ -816,6 +815,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/7e/32/a7125fb28c4261a627f999d5fb4afff25b523800faed2c30979949d6facd/pydot-4.0.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/7e/d7/e42622e75950ae295df1ab5941d3b36d20a01915005cd4f6be3721a0dd3c/dynamax-1.0.2-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/7f/8a/af4bd5ad0c16902a0cd0bb7a23548c584c0af4d8c88ae69e4fd63f0c37d6/numpyro_forecast-0.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/80/c4/f5af4c1ca8c1eeb2e92ccca14ce8effdeec651d5ab6053c589b074eda6e1/psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/83/e1/a82501dae7e5223c601f79d55ba1c979f118eb162196eea1fb444404a353/pathmc-0.4.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/84/74/7ab326977732ccc480740af26d81cf99a41e5c92d7e035d31855ec0e4f0a/cd_dynamax-0.5.0-py3-none-any.whl
@@ -7392,44 +7392,6 @@ packages:
   - geomstats[doc,lint,test,test-scripts] ; extra == 'dev'
   - geomstats[backends,dev,opt] ; extra == 'all'
   requires_python: '>=3.9'
-- pypi: git+https://github.com/juanitorduz/numpyro_forecast?branch=main#ba3c232d9e2bafd50793f07d2a9f5b663b09b2ee
-  name: numpyro-forecast
-  version: 0.4.0
-  requires_dist:
-  - arviz>=1.2.0
-  - beartype>=0.22
-  - equinox>=0.13
-  - jax>=0.10.0,<0.12.2
-  - jaxtyping>=0.3.11
-  - numpyro>=0.22.0
-  - pandas>=2.2 ; extra == 'dataframes'
-  - polars>=1.0 ; extra == 'dataframes'
-  - optax>=0.2 ; extra == 'optax'
-  - blackjax>=1.6,<2 ; extra == 'blackjax'
-  - graphviz>=0.20 ; extra == 'dev'
-  - matplotlib>=3.8,<3.11 ; extra == 'dev'
-  - ipykernel>=6.29 ; extra == 'dev'
-  - jupytext>=1.16 ; extra == 'dev'
-  - nbmake>=1.5 ; extra == 'dev'
-  - prek>=0.4.5 ; extra == 'dev'
-  - preliz>=0.16 ; extra == 'dev'
-  - pytest-cov>=5.0 ; extra == 'dev'
-  - pytest-split>=0.10 ; extra == 'dev'
-  - pytest-xdist ; extra == 'dev'
-  - pytest>=8.0 ; extra == 'dev'
-  - ruff==0.17.6 ; extra == 'dev'
-  - ty==0.0.115 ; extra == 'dev'
-  - optax>=0.2 ; extra == 'dev'
-  - blackjax>=1.6,<2 ; extra == 'dev'
-  - huggingface-hub>=1.22.0 ; extra == 'dev'
-  - scikit-learn>=1.6 ; extra == 'dev'
-  - great-docs==0.17.0 ; extra == 'docs'
-  - numpyro-forecast[dynestyx] ; extra == 'docs'
-  - dynestyx>=0.9.0,<0.10 ; extra == 'dynestyx'
-  - jax[cuda12] ; sys_platform == 'linux' and extra == 'cuda'
-  - numpyro-forecast[dataframes,optax,blackjax,dynestyx,dev,docs] ; extra == 'all'
-  - numpyro-forecast[dataframes,optax,blackjax,dynestyx,dev,docs,cuda] ; extra == 'all-cuda'
-  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/02/08/9c41fb51ab5b43eb21674aff13df270e8ba6c4b29c8624e328dc7a9482af/distlib-0.4.3-py2.py3-none-any.whl
   name: distlib
   version: 0.4.3
@@ -9679,6 +9641,85 @@ packages:
   - interrogate>=1.5.0 ; extra == 'dev'
   - ipython ; extra == 'dev'
   requires_python: '>=3.10'
+- pypi: https://files.pythonhosted.org/packages/7f/8a/af4bd5ad0c16902a0cd0bb7a23548c584c0af4d8c88ae69e4fd63f0c37d6/numpyro_forecast-0.5.1-py3-none-any.whl
+  name: numpyro-forecast
+  version: 0.5.1
+  sha256: 9fe53c88c3940f9bb9609233535f1718dc4ae586c1fc7f2b6b53e423210a4463
+  requires_dist:
+  - arviz>=1.2.0
+  - beartype>=0.22
+  - equinox>=0.13
+  - jaxtyping>=0.3.11
+  - numpyro>=0.22.0
+  - blackjax>=1.6,<2 ; extra == 'all'
+  - dynestyx>=0.9.0,<0.10 ; extra == 'all'
+  - graphviz>=0.20 ; extra == 'all'
+  - great-docs==0.18.0 ; extra == 'all'
+  - huggingface-hub>=1.22.0 ; extra == 'all'
+  - ipykernel>=6.29 ; extra == 'all'
+  - jupytext>=1.16 ; extra == 'all'
+  - matplotlib>=3.8,<3.11 ; extra == 'all'
+  - nbmake>=1.5 ; extra == 'all'
+  - optax>=0.2 ; extra == 'all'
+  - pandas>=2.2 ; extra == 'all'
+  - polars>=1.0 ; extra == 'all'
+  - prek>=0.4.5 ; extra == 'all'
+  - preliz>=0.16 ; extra == 'all'
+  - pytest-cov>=5.0 ; extra == 'all'
+  - pytest-split>=0.10 ; extra == 'all'
+  - pytest-xdist ; extra == 'all'
+  - pytest>=8.0 ; extra == 'all'
+  - ruff==0.17.6 ; extra == 'all'
+  - scikit-learn>=1.6 ; extra == 'all'
+  - ty==1.3.0 ; extra == 'all'
+  - blackjax>=1.6,<2 ; extra == 'all-cuda'
+  - dynestyx>=0.9.0,<0.10 ; extra == 'all-cuda'
+  - graphviz>=0.20 ; extra == 'all-cuda'
+  - great-docs==0.18.0 ; extra == 'all-cuda'
+  - huggingface-hub>=1.22.0 ; extra == 'all-cuda'
+  - ipykernel>=6.29 ; extra == 'all-cuda'
+  - jax[cuda12] ; sys_platform == 'linux' and extra == 'all-cuda'
+  - jupytext>=1.16 ; extra == 'all-cuda'
+  - matplotlib>=3.8,<3.11 ; extra == 'all-cuda'
+  - nbmake>=1.5 ; extra == 'all-cuda'
+  - optax>=0.2 ; extra == 'all-cuda'
+  - pandas>=2.2 ; extra == 'all-cuda'
+  - polars>=1.0 ; extra == 'all-cuda'
+  - prek>=0.4.5 ; extra == 'all-cuda'
+  - preliz>=0.16 ; extra == 'all-cuda'
+  - pytest-cov>=5.0 ; extra == 'all-cuda'
+  - pytest-split>=0.10 ; extra == 'all-cuda'
+  - pytest-xdist ; extra == 'all-cuda'
+  - pytest>=8.0 ; extra == 'all-cuda'
+  - ruff==0.17.6 ; extra == 'all-cuda'
+  - scikit-learn>=1.6 ; extra == 'all-cuda'
+  - ty==1.3.0 ; extra == 'all-cuda'
+  - blackjax>=1.6,<2 ; extra == 'blackjax'
+  - jax[cuda12] ; sys_platform == 'linux' and extra == 'cuda'
+  - pandas>=2.2 ; extra == 'dataframes'
+  - polars>=1.0 ; extra == 'dataframes'
+  - blackjax>=1.6,<2 ; extra == 'dev'
+  - graphviz>=0.20 ; extra == 'dev'
+  - huggingface-hub>=1.22.0 ; extra == 'dev'
+  - ipykernel>=6.29 ; extra == 'dev'
+  - jupytext>=1.16 ; extra == 'dev'
+  - matplotlib>=3.8,<3.11 ; extra == 'dev'
+  - nbmake>=1.5 ; extra == 'dev'
+  - optax>=0.2 ; extra == 'dev'
+  - prek>=0.4.5 ; extra == 'dev'
+  - preliz>=0.16 ; extra == 'dev'
+  - pytest-cov>=5.0 ; extra == 'dev'
+  - pytest-split>=0.10 ; extra == 'dev'
+  - pytest-xdist ; extra == 'dev'
+  - pytest>=8.0 ; extra == 'dev'
+  - ruff==0.17.6 ; extra == 'dev'
+  - scikit-learn>=1.6 ; extra == 'dev'
+  - ty==1.3.0 ; extra == 'dev'
+  - dynestyx>=0.9.0,<0.10 ; extra == 'docs'
+  - great-docs==0.18.0 ; extra == 'docs'
+  - dynestyx>=0.9.0,<0.10 ; extra == 'dynestyx'
+  - optax>=0.2 ; extra == 'optax'
+  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/80/c4/f5af4c1ca8c1eeb2e92ccca14ce8effdeec651d5ab6053c589b074eda6e1/psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl
   name: psutil
   version: 7.2.2
