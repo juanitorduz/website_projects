@@ -1,0 +1,27 @@
+# runbook requirements for fresh_retail_stockout_gpu_50k.ipynb (https://github.com/tsilva/runbook).
+# Written by hand: no planner.source_hash, so runbook does not reject it after the notebook changes.
+version: 1
+runtime:
+  image: python:3.14-slim
+  gpu: B200
+  cpu: 64
+  memory: 524288 # MiB (512 GiB): host RAM holds the posterior draws and predictive arrays
+  timeout: 28800 # seconds
+packages:
+  apt:
+    - git
+    - graphviz
+  pip:
+    - jax[cuda12]==0.11.2
+    - numpyro==0.22.0
+    - optax==0.2.8
+    - arviz==1.3.0
+    - polars==1.44.2
+    - preliz==0.28.0
+    - xarray
+    - huggingface-hub
+    - jaxtyping
+    - scikit-learn
+    - matplotlib
+    - graphviz
+    - numpyro-forecast @ git+https://github.com/juanitorduz/numpyro_forecast@main

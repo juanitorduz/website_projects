@@ -34,5 +34,6 @@ extend-include = ["*.ipynb"]
 
 [tool.ruff.lint.per-file-ignores]
 "Python/bg_nbd_pymc.ipynb" = ["N"]
+"Python/fresh_retail_stockout_gpu_50k.ipynb" = ["E402", "E501", "FBT001", "FBT003", "SIM117"]
 "Python/kronecker_hsgp.ipynb" = ["N"]
 "Python/online_game_ate.ipynb" = ["RUF001"]
