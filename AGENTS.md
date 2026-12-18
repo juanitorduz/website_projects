@@ -53,6 +53,20 @@ Use ASD-STE100 simplified technical English as the baseline: short sentences, ac
 - Link earlier blog posts for background (`jax.lax.scan`, an introduction to SVI) with "For more details, see ..." instead of explaining the topic again.
 - A follow-up post opens with a link to the earlier post and a short summary of it. Recall each reused term or result in one plain sentence at its first use ("Recall from the first post that ..."), so that a reader who skipped the earlier post can follow. Do not repeat its derivations or figures.
 
+### Reasoning Style
+
+These habits describe how we think on the page. They apply to every post, whatever the topic.
+
+- **Build up from the simplest version:** Start with the simplest model or example that works, say what it captures and what it misses, and let that gap motivate the next step. Add one idea at a time.
+- **Reason from what we know:** Before a modeling choice, list what we know about the quantity (its range, how it is formed, how it scales) and let each fact point to a choice ("Let's think about X. First, ... Second, ..."). Ground each choice in a pattern from the data or in a fact of the domain.
+- **Big picture before details:** Before a long or technical part, say where we are going with a short outline of the steps and, if it helps, a diagram of how they connect. Then work through each step.
+- **Say what we expect, then check it:** Before a result, say what the model or the theory implies. Afterwards, confirm it ("As expected, ...", "We indeed see ...") or explain why it did not hold.
+- **Verify instead of trusting:** Check a result from theory on a small numerical example, a known special case or a second implementation, with an `assert` when possible.
+- **Name the confusing part:** When a step looks strange or is easy to misread, say so and resolve it ("At first sight, this looks strange. The reason is ..."). It is fine to admit that something confused us at first.
+- **Honest evaluation:** Report a small gain as small and a failure as a failure. Say where a simple method is still good enough, and turn it into advice for the reader ("strong baselines are hard to beat, so establish one first").
+- **Explain in the language of the application:** Translate every parameter and result into what it means for the business or the system: what it measures, what happens at its extremes, and what decision it informs.
+- **Credit and connect:** Credit the paper, tutorial, package or person that inspired a technique, and say when an idea is not new. Link deeper references instead of repeating them, and present the work as a starting point that the reader can extend.
+
 ### Math
 
 - Define every symbol in prose before it appears in a display formula (what is $n$, what is $N_j$). Introduce the abstract estimand before the estimator.
