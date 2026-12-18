@@ -45,6 +45,13 @@ Use ASD-STE100 simplified technical English as the baseline: short sentences, ac
 - When a later section uses a metric or a check again, recall its definition and why it matters in one sentence.
 - Justify every claim that is not obvious: show why in one or two steps, or cite the source of the result (for example the newsvendor critical fractile or the Rockafellar and Uryasev representation). When a check fails or a figure shows a pattern (a poor coverage, an upward trend), explain why instead of only reporting it. Interpret the sign of a parameter in the terms of the domain.
 - Make a concept concrete with a small worked example or a plot before we use it on the data ("Let's work a simple example.").
+- Derive the model from what we know about the observed variable. List its properties as bullets (between zero and one, a ratio of two counts, non-negative, larger for larger cohorts), let each property point to a modeling choice, and then write the model ("Given these observations, it is reasonable to model the revenue as ..."). Make a property concrete with two cases that look the same on a summary metric: a retention of $20\%$ from $10$ users and from one million users.
+- Tie the exploratory analysis to the model. After the exploratory plots, list the patterns we see (a yearly seasonality, a smooth variation without discontinuities) as a numbered list. Justify each later modeling choice, including a component we leave out, by one of these patterns.
+- Start simple. Fit a baseline first ("To start simple, let us first consider ..."), say what it captures and what it misses, and let that gap motivate the next model ("This approach is a great baseline, but we can do better!"). Add one component at a time (level, then trend, then seasonality), repeat the same subsections for each step (*Model Specification*, *Inference*, *Forecast*), and extend the code of the previous step. When a step fails, say where it is still useful ("a straight line is often a good baseline for short horizons").
+- When a step looks strange at first sight, say so and give the reason ("At first sight, it looks strange to expand the spectral density in $\|\omega\|^2$ instead of $\omega$. The reason is ...").
+- Before a result, say what the model structure implies (wider intervals for the smaller cohorts, shrinkage toward the global mean), and then confirm it ("As expected, ..."). Explain the width of an interval by the amount of data behind it.
+- Report a small gain as small. When the richer model beats the baseline only slightly, say so and give the lesson to the reader ("strong baselines are hard to beat, so establish a baseline and an evaluation process first").
+- Credit the source of an idea: the paper, tutorial, blog post, package or person that inspired a technique, with a link. Say so when an idea is not new.
 - Before a non-trivial function, explain its idea and the intuition in the markdown cell above the code.
 - Do not justify a step by what the code needs ("since the plots below use them", "because the generator of the next section needs a `Priors` tuple"). Motivate it by what it shows the reader.
 - Do not add asides the reader does not need. Name a variant that we do not study in one sentence at most ("It is easy to adapt the techniques below to the backlogging case."), and do not work out how it differs. Do not compare a step with another library or example in the main text ("This is the NumPyro counterpart of `pm.do`"). Do not mention unmerged pull requests, drafts or unreleased features.
@@ -60,6 +67,9 @@ Use ASD-STE100 simplified technical English as the baseline: short sentences, ac
 - Write the data generating process of every model as a LaTeX block. Connect each formula to the code that implements it, for example which function or dictionary holds the transform.
 - Put integrals and multi-step derivations in display math (`$$ ... $$` or `\begin{align*}`), one formula per line. Put a sum in display math when it is the result of a step. Do not write an integral inline. Do not leave a blank line inside an `align*` block, because the rendered page then shows a literal `$$`.
 - Write distributions as `\text{Normal}`, `\text{Binomial}`, `\text{HalfNormal}`, never `\mathcal{N}`. Use `\text{E}` for expectations, `\text{P}` for probabilities, `\perp` for independence and `\mid` for conditioning.
+- Give each parameter its meaning in the domain and say what the likelihood implies for the mean ("$1 / \lambda$ is the average revenue per user. Observe that the mean of this distribution is $N_{\text{active}} / \lambda$."). When a parameter needs a link function, say why (retention lies between zero and one, so we model its logit). Interpret a parameter by its extreme values: a smoothing parameter of $1$ uses only the last observation, and a large length scale gives a flat function.
+- Check a general formula on special cases that recover a known object (the Matérn kernel gives the squared exponential kernel as $\nu \to \infty$). Verify a result from theory numerically on a small example right after we state it ("We can verify this in JAX:"), with an `assert`.
+- Annotate the key formula of a derivation with `\underbrace` or `\overbrace` to name what each term carries ("all hyperparameters are here!"), and put the final result in a `\boxed{}`.
 - Add short remarks for the natural variants (for example, what changes if the outcome is continuous).
 - For the expected value, use the letter $\text{E}$ in math mode.
 - For the probability, use the letter $\text{P}$ in math mode.
@@ -102,6 +112,7 @@ Use ASD-STE100 simplified technical English as the baseline: short sentences, ac
 - Headings are short Title Case noun phrases (one to four words): "The SEM Funnel", "Model Fitting", "Budget Optimization", "Guardrail Sensitivity". No questions, no "vs", no colon subtitles at H2. Reuse the standard MMM section names and order: Prepare Notebook, Load Data, Exploratory Data Analysis, Model Specification, Prior Predictive Checks, Model Fitting, Model Diagnostics, Posterior Predictive Checks, Media Deep Dive (Channel Contributions, Saturation Curves, Return on Ad Spend (ROAS)), Budget Optimization, Conclusion, Next Steps.
 - Split a long section into `###` (and `####`) subsections, for example *Model Specification*, *Data Preparation* and *Scenario Visualization*. A section that introduces a concept (a Pareto frontier) starts with what it is and why we care.
 - The introduction states the business problem, then a numbered outline whose items match the H2 headings.
+- Before a long derivation, give a short summary as bullets with the bold leads **Strategy**, **Key Idea** and **Result**, then the steps as a numbered list, and a diagram of how the steps connect. Then work through each step.
 - List items open with a bold lead phrase: `1. **Budget anchor.** We anchor ...`, `- **Additive channel effects**: ...`.
 - Keep the compared items (plans, models, metrics) in one order everywhere: the order in which we introduce them, which is also the order of their `StrEnum`, their colors, every legend and every bullet list. Show every compared item in each comparison, not a subset.
 - Remove a section, a figure or a paragraph that adds no information to the story, including a figure without a takeaway. Shorten a section whose result we expect a priori to its main figure.
@@ -151,6 +162,7 @@ plt.rcParams["figure.facecolor"] = "white"
 - Show results as figures, not as printed values or tables: a bar plot for a few scores, a line plot for a sweep, a forest plot for intervals. Do not use `print`. A short preview of the data (`df.head()`, a `group_by(...).len()` count) is fine. Round the numbers of a displayed table and keep it short.
 - Use seaborn for bar plots (`sns.barplot` with `hue_order`, `palette` and `errorbar=None`) and `sns.heatmap` for a calendar or a grid. Do not draw error bars on a bar plot. Show the distribution (`az.plot_dist`) or a forest plot instead.
 - Use a diagram for a structure that is hard to follow in prose, for example a partition of the products into roles.
+- For a figure that is hard to read (a cohort matrix, a heatmap), read one cell for the reader: "In the upper left corner, we see the value of $17\%$. This means that $17\%$ of the users of the 2020-01 cohort were active in 2020-02." For a figure with several panels, describe each panel in a bullet before the takeaway.
 - Draw a time series as a line, not as points. This includes the observed data and the true future.
 - Stack panels that share the x axis but not the y axis with `nrows=2, ncols=1, sharex=True`. Use `col_wrap=3` when a grid gets too wide. Give a figure its own cell when it needs its own reading.
 - Put the legend below the axes, outside the plot area: `fig.legend(loc="outside lower center", ncol=...)`. A figure does not rely on the legend of another figure. Every color and reference line in a legend has a label, and the legend has no title. Build the legend from labeled artists (`label=...` or `ax.get_legend_handles_labels()`). Add a hand-made `Patch` only for an artist that cannot carry a label, such as the cells of a heatmap.
@@ -181,6 +193,8 @@ plt.rcParams["figure.facecolor"] = "white"
 - Type the functions with `jaxtyping` and check them at run time with `beartype` (`%load_ext jaxtyping`, `%jaxtyping.typechecker beartype.beartype`). Use the library types (`ScalarLike`) instead of custom aliases.
 - Keep the library defaults (`chain_method`, the sampler settings) unless the text gives a reason. Remove conversions, arguments and helpers that do nothing (an `astype`, a `float(...)`, a `reparam` flag whose value is fixed, a metric that the notebook does not use).
 - Check a claim about the code with an `assert` in the notebook (a projection is idempotent, a plan meets its constraint).
+- Before we use a primitive that is hard to read (`jax.lax.scan`, `fori_loop`), solve a toy problem with a plain Python loop and then with the primitive, and `assert` that the two agree. Point back to the toy problem when the model uses it.
+- In a model function, group the lines by role with `# --- ... ---` comments, for example `# --- Data ---`, `# --- Priors ---`, `# --- Transition Function ---`, `# --- Likelihood ---` and `# --- Forecast ---`. Comment the reason for a transform, not what it does ("The BART component models the logit of the retention so that the range is not constrained to [0, 1].").
 
 ### Bayesian Workflow
 
@@ -190,6 +204,9 @@ plt.rcParams["figure.facecolor"] = "white"
 - Keep `target_accept_prob` at $0.95$ or below. If NUTS needs more, improve the priors or the parametrization.
 - For SVI, plot the ELBO trace. For a custom optimizer, use a step size schedule (`optax.cosine_decay_schedule`) and plot the objective trace.
 - Take the uncertainty of a metric from the posterior (predictive) draws, not from a bootstrap. Compare two distributions with the same number of draws.
+- Evaluate a forecast on a time-based train and test split. Show the in-sample and the out-of-sample predictions separately. Say why the test set has its design (a test range wider than the training range checks the extrapolation).
+- When a section shows the gain of a hierarchical model, compare complete pooling, no pooling and partial pooling in one figure, and point out the shrinkage of the small groups.
+- For a flexible model such as BART or a Gaussian process, show how each feature drives the predictions with partial dependence or ICE plots.
 - When a choice is better a priori (a parametrization), make it and give the reason. Do not compare the alternatives in the notebook.
 
 ## No fake citations
